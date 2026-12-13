@@ -124,6 +124,13 @@ export function App() {
     setPreloaderDone(true);
   }, []);
 
+  useEffect(() => {
+    const failsafe = window.setTimeout(() => {
+      setPreloaderDone(true);
+    }, 3800);
+    return () => window.clearTimeout(failsafe);
+  }, []);
+
   const dashboardTab = useMemo<DashboardTab>(() => {
     const t = route.params.get('tab') as DashboardTab | null;
     const valid: DashboardTab[] = [
