@@ -1,0 +1,166 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidUserAccount(data) {
+      return data.keys().hasAll([
+        'uid', 'displayName', 'handle', 'email', 'status', 'planLabel',
+        'expiresAt', 'deviceLimit', 'subscriptionKey', 'trafficUsedTb',
+        'trialClaimed', 'referralCode', 'referralLink', 'invitedCount',
+        'earnedRub', 'balanceRub', 'createdAt', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'uid', 'displayName', 'handle', 'email', 'status', 'planLabel',
+        'expiresAt', 'deviceLimit', 'subscriptionKey', 'trafficUsedTb',
+        'trialClaimed', 'referralCode', 'referralLink', 'invitedCount',
+        'earnedRub', 'balanceRub', 'createdAt', 'updatedAt'
+      ]) &&
+      isValidId(data.uid) &&
+      data.uid == request.auth.uid &&
+      data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120 &&
+      data.handle is string && data.handle.size() >= 1 && data.handle.size() <= 64 &&
+      data.email is string && data.email.size() >= 3 && data.email.size() <= 180 &&
+      data.status in ['active', 'expired'] &&
+      data.planLabel is string && data.planLabel.size() >= 1 && data.planLabel.size() <= 80 &&
+      data.expiresAt is string && data.expiresAt.size() >= 10 && data.expiresAt.size() <= 64 &&
+      data.deviceLimit is number && data.deviceLimit >= 3 && data.deviceLimit <= 10 &&
+      data.subscriptionKey is string && data.subscriptionKey.size() >= 8 && data.subscriptionKey.size() <= 240 &&
+      data.trafficUsedTb is string && data.trafficUsedTb.size() >= 1 && data.trafficUsedTb.size() <= 32 &&
+      data.trialClaimed is bool &&
+      data.referralCode is string && data.referralCode.size() >= 4 && data.referralCode.size() <= 40 &&
+      data.referralLink is string && data.referralLink.size() >= 10 && data.referralLink.size() <= 180 &&
+      data.invitedCount is number && data.invitedCount >= 0 &&
+      data.earnedRub is number && data.earnedRub >= 0 &&
+      data.balanceRub is number && data.balanceRub >= 0 &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidDevice(data) {
+      return data.keys().hasAll([
+        'id', 'ownerUid', 'name', 'platform', 'client', 'lastActive', 'location', 'createdAt'
+      ]) && data.keys().hasOnly([
+        'id', 'ownerUid', 'name', 'platform', 'client', 'lastActive', 'location', 'createdAt'
+      ]) &&
+      isValidId(data.id) &&
+      isValidId(data.ownerUid) &&
+      data.ownerUid == request.auth.uid &&
+      data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+      data.platform in ['iOS', 'macOS', 'Windows', 'Android', 'Smart TV'] &&
+      data.client is string && data.client.size() >= 1 && data.client.size() <= 60 &&
+      data.lastActive is string && data.lastActive.size() >= 1 && data.lastActive.size() <= 60 &&
+      data.location is string && data.location.size() >= 1 && data.location.size() <= 80 &&
+      data.createdAt is timestamp;
+    }
+
+    function isValidHistoryItem(data) {
+      return data.keys().hasAll([
+        'id', 'ownerUid', 'date', 'title', 'amountLabel', 'daysDelta', 'method', 'status', 'createdAt'
+      ]) && data.keys().hasOnly([
+        'id', 'ownerUid', 'date', 'title', 'amountLabel', 'daysDelta', 'method', 'status', 'createdAt'
+      ]) &&
+      isValidId(data.id) &&
+      isValidId(data.ownerUid) &&
+      data.ownerUid == request.auth.uid &&
+      data.date is string && data.date.size() >= 1 && data.date.size() <= 32 &&
+      data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+      data.amountLabel is string && data.amountLabel.size() >= 1 && data.amountLabel.size() <= 40 &&
+      data.daysDelta is string && data.daysDelta.size() >= 1 && data.daysDelta.size() <= 40 &&
+      data.method is string && data.method.size() >= 1 && data.method.size() <= 60 &&
+      data.status in ['Выполнено', 'Начислено'] &&
+      data.createdAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+      allow create: if isOwner(userId) &&
+        isValidId(userId) &&
+        isValidUserAccount(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        incoming().invitedCount == 0 &&
+        incoming().earnedRub == 0 &&
+        incoming().balanceRub == 0;
+
+      allow update: if isOwner(userId) &&
+        isValidId(userId) &&
+        isValidUserAccount(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().invitedCount == existing().invitedCount &&
+        incoming().earnedRub == existing().earnedRub &&
+        incoming().balanceRub == existing().balanceRub && (
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly(['expiresAt', 'status', 'trialClaimed', 'updatedAt']) &&
+            existing().trialClaimed == false &&
+            incoming().trialClaimed == true
+          ) ||
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly(['expiresAt', 'status', 'planLabel', 'updatedAt'])
+          ) ||
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly(['deviceLimit', 'updatedAt']) &&
+            incoming().deviceLimit == existing().deviceLimit + 1
+          ) ||
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly(['subscriptionKey', 'updatedAt'])
+          )
+        );
+
+      allow delete: if false;
+
+      match /devices/{deviceId} {
+        allow get: if isOwner(userId) && isValidId(deviceId);
+        allow list: if isOwner(userId) && resource.data.ownerUid == request.auth.uid;
+        allow create: if isOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(deviceId) &&
+          isValidDevice(incoming()) &&
+          incoming().id == deviceId &&
+          incoming().createdAt == request.time &&
+          exists(/databases/$(database)/documents/users/$(userId));
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(deviceId);
+      }
+
+      match /history/{historyId} {
+        allow get: if isOwner(userId) && isValidId(historyId);
+        allow list: if isOwner(userId) && resource.data.ownerUid == request.auth.uid;
+        allow create: if isOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(historyId) &&
+          isValidHistoryItem(incoming()) &&
+          incoming().id == historyId &&
+          incoming().createdAt == request.time &&
+          exists(/databases/$(database)/documents/users/$(userId));
+        allow update, delete: if false;
+      }
+    }
+  }
+}

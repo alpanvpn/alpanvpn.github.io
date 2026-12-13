@@ -1,0 +1,263 @@
+{
+  "entities": {
+    "UserAccount": {
+      "title": "UserAccount",
+      "description": "Private ALPAN VPN user profile, subscription status, device limit, and referral balance.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the account owner.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "User display name.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "handle": {
+          "type": "string",
+          "description": "Telegram or user handle.",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Verified account email address.",
+          "minLength": 3,
+          "maxLength": 180
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "expired"],
+          "description": "Current subscription status."
+        },
+        "planLabel": {
+          "type": "string",
+          "description": "Active tariff name.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "expiresAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "ISO-8601 expiration date string.",
+          "minLength": 10,
+          "maxLength": 64
+        },
+        "deviceLimit": {
+          "type": "number",
+          "description": "Maximum allowed simultaneous devices (3 to 10)."
+        },
+        "subscriptionKey": {
+          "type": "string",
+          "description": "Personal Happ / INCY subscription URL.",
+          "minLength": 8,
+          "maxLength": 240
+        },
+        "trafficUsedTb": {
+          "type": "string",
+          "description": "Human-readable traffic counter.",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "trialClaimed": {
+          "type": "boolean",
+          "description": "Whether the 5-day welcome trial was already claimed."
+        },
+        "referralCode": {
+          "type": "string",
+          "description": "Unique referral code.",
+          "minLength": 4,
+          "maxLength": 40
+        },
+        "referralLink": {
+          "type": "string",
+          "description": "Personal referral invite URL.",
+          "minLength": 10,
+          "maxLength": 180
+        },
+        "invitedCount": {
+          "type": "number",
+          "description": "Number of invited friends."
+        },
+        "earnedRub": {
+          "type": "number",
+          "description": "Total earned referral rubles."
+        },
+        "balanceRub": {
+          "type": "number",
+          "description": "Current referral balance in rubles."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of document creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "handle",
+        "email",
+        "status",
+        "planLabel",
+        "expiresAt",
+        "deviceLimit",
+        "subscriptionKey",
+        "trafficUsedTb",
+        "trialClaimed",
+        "referralCode",
+        "referralLink",
+        "invitedCount",
+        "earnedRub",
+        "balanceRub",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ConnectedDevice": {
+      "title": "ConnectedDevice",
+      "description": "Device connected to the user ALPAN VPN subscription.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "platform": {
+          "type": "string",
+          "enum": ["iOS", "macOS", "Windows", "Android", "Smart TV"]
+        },
+        "client": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "lastActive": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "location": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerUid",
+        "name",
+        "platform",
+        "client",
+        "lastActive",
+        "location",
+        "createdAt"
+      ]
+    },
+    "SubscriptionHistoryItem": {
+      "title": "SubscriptionHistoryItem",
+      "description": "Immutable payment, promo code, or bonus audit entry for a user.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "date": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "amountLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "daysDelta": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "method": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Выполнено", "Начислено"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerUid",
+        "date",
+        "title",
+        "amountLabel",
+        "daysDelta",
+        "method",
+        "status",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserAccount" },
+      "description": "Private user profile and subscription settings."
+    },
+    "/users/{userId}/devices/{deviceId}": {
+      "schema": { "$ref": "#/entities/ConnectedDevice" },
+      "description": "User connected VPN devices."
+    },
+    "/users/{userId}/history/{historyId}": {
+      "schema": { "$ref": "#/entities/SubscriptionHistoryItem" },
+      "description": "User subscription payment and promo code history."
+    }
+  }
+}

@@ -1,0 +1,249 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --bg-void: #000000;
+  --bg-frame: rgba(10, 4, 6, 0.56);
+  --crimson-core: #FF123E;
+  --crimson-soft: #FF4D72;
+  --crimson-deep: #99001E;
+  --smooth-spring: cubic-bezier(0.16, 1, 0.3, 1);
+  --smooth-silk: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    background-color: #000000;
+    color: #ffffff;
+    overflow-x: clip;
+  }
+
+  body {
+    background-color: #000000;
+    color: #ffffff;
+    font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, sans-serif;
+    overflow-x: clip;
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, sans-serif;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+
+  .font-serif-italic {
+    font-family: 'Playfair Display', Georgia, serif;
+    font-style: italic;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* =========================================================
+   КОМПАКТНЫЙ ОФИЦИАЛЬНЫЙ СТИЛЬ + ЛЁГКИЙ LIQUID GLASS
+   ========================================================= */
+.liquid-glass {
+  position: relative;
+  isolation: isolate;
+  transform: translateZ(0);
+  background: linear-gradient(
+    155deg,
+    rgba(255, 255, 255, 0.08) 0%,
+    rgba(255, 255, 255, 0.03) 48%,
+    rgba(12, 4, 7, 0.44) 100%
+  );
+  backdrop-filter: blur(22px) saturate(175%);
+  -webkit-backdrop-filter: blur(22px) saturate(175%);
+  box-shadow:
+    0 12px 32px -10px rgba(0, 0, 0, 0.62),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.26),
+    inset 0 -1px 0 0 rgba(255, 255, 255, 0.06);
+}
+
+.liquid-glass::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.38) 0%,
+    rgba(255, 255, 255, 0.1) 40%,
+    rgba(255, 255, 255, 0.05) 70%,
+    rgba(255, 45, 90, 0.34) 100%
+  );
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.liquid-glass-crimson {
+  position: relative;
+  isolation: isolate;
+  transform: translateZ(0);
+  background: linear-gradient(
+    145deg,
+    rgba(255, 92, 126, 0.38) 0%,
+    rgba(255, 18, 62, 0.84) 50%,
+    rgba(148, 0, 32, 0.92) 100%
+  );
+  backdrop-filter: blur(22px) saturate(190%);
+  -webkit-backdrop-filter: blur(22px) saturate(190%);
+  box-shadow:
+    0 12px 30px -6px rgba(255, 18, 62, 0.42),
+    inset 0 1px 1px 0 rgba(255, 255, 255, 0.52),
+    inset 0 -1px 2px 0 rgba(65, 0, 15, 0.55);
+}
+
+.liquid-glass-crimson::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.68) 0%,
+    rgba(255, 175, 195, 0.22) 45%,
+    rgba(255, 255, 255, 0.44) 100%
+  );
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+  z-index: 2;
+}
+
+/* Главная showcase-рамка — строгий официальный вид с лёгким стеклом */
+.showcase-frame {
+  isolation: isolate;
+  transform: translateZ(0);
+  background:
+    radial-gradient(ellipse 80% 45% at 64% 12%, rgba(255, 18, 62, 0.2) 0%, rgba(110, 4, 28, 0.1) 55%, transparent 100%),
+    radial-gradient(ellipse 46% 38% at 15% 88%, rgba(255, 40, 88, 0.09) 0%, transparent 72%),
+    rgba(9, 4, 6, 0.62);
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow:
+    0 22px 64px rgba(0, 0, 0, 0.8),
+    0 0 60px -20px rgba(255, 18, 62, 0.26),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+
+/* ORIZON-style vertical crimson light curtains */
+.orizon-curtain {
+  background-image: repeating-linear-gradient(
+    90deg,
+    rgba(255, 18, 62, 0.16) 0px,
+    rgba(255, 18, 62, 0.02) 26px,
+    rgba(0, 0, 0, 0) 54px,
+    rgba(255, 65, 105, 0.12) 86px,
+    rgba(0, 0, 0, 0) 128px
+  );
+  mask-image: radial-gradient(ellipse 75% 70% at 72% 45%, #000 10%, transparent 78%);
+  -webkit-mask-image: radial-gradient(ellipse 75% 70% at 72% 45%, #000 10%, transparent 78%);
+}
+
+/* Smooth curved motion utilities */
+.smooth-cubic {
+  transition-timing-function: var(--smooth-spring);
+}
+
+/* Marquee animation */
+@keyframes alpan-marquee {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.animate-marquee {
+  display: flex;
+  width: max-content;
+  animation: alpan-marquee 28s linear infinite;
+}
+
+.animate-marquee:hover {
+  animation-play-state: paused;
+}
+
+/* Preloader circular ring spinner */
+@keyframes alpan-ring-spin {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+.preloader-ring-spin {
+  animation: alpan-ring-spin 1.1s cubic-bezier(0.65, 0.05, 0.36, 1) infinite;
+}
+
+/* Curved organic floating & YouTube shimmer */
+@keyframes alpan-float-curved {
+  0%, 100% {
+    transform: translate3d(0, 0px, 0) rotate(0deg);
+  }
+  33% {
+    transform: translate3d(2px, -5px, 0) rotate(1deg);
+  }
+  66% {
+    transform: translate3d(-2px, -2px, 0) rotate(-0.8deg);
+  }
+}
+
+.animate-float-slow {
+  animation: alpan-float-curved 5.2s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+}
+
+@keyframes alpan-yt-sweep {
+  0% {
+    transform: translateX(-120%) skewX(-16deg);
+  }
+  55%, 100% {
+    transform: translateX(260%) skewX(-16deg);
+  }
+}
+
+.animate-yt-sweep {
+  animation: alpan-yt-sweep 3.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-marquee,
+  .preloader-ring-spin,
+  .animate-float-slow,
+  .animate-yt-sweep {
+    animation: none;
+  }
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #030102;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.16);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 18, 62, 0.52);
+}
