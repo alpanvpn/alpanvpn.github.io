@@ -430,21 +430,21 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           </div>
 
           <div className="relative z-10 grid grid-cols-12 items-center gap-y-4 lg:gap-4">
-            <div className="pointer-events-none relative z-20 col-span-7 flex flex-col items-start lg:col-span-7">
-              <div className="pointer-events-auto inline-flex flex-wrap items-center gap-1.5 rounded-full border border-[#FF123E]/45 bg-[#FF123E]/18 px-2.5 py-1 text-[10px] font-semibold text-[#FF9BB1] sm:px-3 sm:text-xs">
+            <div className="pointer-events-none relative z-20 col-span-7 flex flex-col items-start pr-1.5 sm:pr-0 lg:col-span-7">
+              <div className="pointer-events-auto inline-flex flex-wrap items-center gap-1 rounded-full border border-[#FF123E]/45 bg-[#FF123E]/18 px-2 py-0.5 text-[9.5px] font-semibold text-[#FF9BB1] sm:gap-1.5 sm:px-3 sm:py-1 sm:text-xs">
                 <span>NEW</span>
                 <span aria-hidden="true">•</span>
                 <span>Обход глушилок и белых списков</span>
               </div>
 
-              <h1 className="font-display mt-3 text-[31px] font-extrabold leading-[1.03] text-white drop-shadow-[0_6px_22px_rgba(0,0,0,0.92)] sm:mt-4 sm:text-[48px] lg:text-[58px]">
+              <h1 className="font-display mt-2.5 text-[27px] font-extrabold leading-[1.06] text-white drop-shadow-[0_6px_22px_rgba(0,0,0,0.92)] sm:mt-4 sm:text-[48px] lg:text-[58px]">
                 Интернет без{' '}
                 <span className="font-serif-italic block text-[1.12em] text-[#FF4D72] sm:inline">
                   границ.
                 </span>
               </h1>
 
-              <p className="mt-2.5 max-w-xl text-xs leading-relaxed text-white/82 drop-shadow-[0_2px_12px_rgba(0,0,0,0.85)] sm:mt-4 sm:text-base lg:text-[16px]">
+              <p className="mt-2 max-w-xl text-[11.5px] leading-[1.45] text-white/82 drop-shadow-[0_2px_12px_rgba(0,0,0,0.85)] sm:mt-4 sm:text-base lg:text-[16px]">
                 YouTube без рекламы, ChatGPT, Gemini, Claude и звонки. Работает даже при
                 глушилках и белых списках — подключение в 1 тап через Happ или{' '}
                 <span className="font-semibold text-white">INCY</span>.
@@ -546,35 +546,35 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             </div>
 
             {/* Right: 3D iPhone immediately visible on right side */}
-            <div className="relative z-10 col-span-5 -ml-6 -mr-3 sm:-ml-10 sm:-mr-4 lg:col-span-5 lg:-ml-14 lg:-mr-6">
+            <div className="relative z-10 col-span-5 -ml-3 -mr-2 sm:-ml-10 sm:-mr-4 lg:col-span-5 lg:-ml-14 lg:-mr-6">
               <Phone3DViewer
                 variant="bot"
                 entranceFrom="right"
                 revealActive={revealReady}
                 fallbackImage={ALPAN_CONFIG.botScreenshotPath}
                 caption="Telegram-бот @AlpanVPNrobot на экране iPhone 17 Pro"
-                className="!h-[300px] sm:!h-[490px] lg:!h-[600px]"
+                className="!h-[260px] sm:!h-[490px] lg:!h-[600px]"
               />
             </div>
 
             {/* Mobile/Tablet CTA Dock — увеличенные удобные кнопки под палец */}
-            <div className="relative z-20 col-span-12 flex flex-col gap-2.5 pt-1 lg:hidden">
+            <div className="relative z-20 col-span-12 flex flex-col gap-2.5 pt-0.5 lg:hidden">
               <button
                 type="button"
                 onClick={() =>
                   onNavigate(isAuthenticated ? '/dashboard' : '/login?trial=1')
                 }
-                className="liquid-glass-crimson group flex min-h-[62px] w-full items-center justify-between gap-3 rounded-[18px] px-4 py-3 text-left transition"
+                className="liquid-glass-crimson group flex min-h-[58px] w-full items-center justify-between gap-2.5 rounded-[18px] px-3.5 py-2.5 text-left transition sm:min-h-[62px] sm:gap-3 sm:px-4 sm:py-3"
               >
-                <div className="relative z-10 flex flex-col">
-                  <span className="font-display text-base font-bold text-white">
+                <div className="relative z-10 flex min-w-0 flex-col">
+                  <span className="font-display text-[15px] font-bold leading-snug text-white sm:text-base">
                     Попробовать 5 дней бесплатно
                   </span>
-                  <span className="text-[11px] text-white/85">
+                  <span className="mt-0.5 text-[11px] text-white/85">
                     Без карты • 3 устройства сразу
                   </span>
                 </div>
-                <span className="relative z-10 inline-flex shrink-0 items-center gap-1 rounded-[12px] bg-white px-3.5 py-2 text-xs font-bold text-black shadow-md">
+                <span className="relative z-10 inline-flex shrink-0 items-center gap-1 rounded-[12px] bg-white px-3 py-2 text-xs font-bold text-black shadow-md sm:px-3.5">
                   <span>Забрать</span>
                   <ArrowDownRight className="h-3.5 w-3.5" />
                 </span>
@@ -585,7 +585,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   href={ALPAN_CONFIG.botUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="liquid-glass flex min-h-[56px] items-center justify-between gap-2 rounded-[16px] px-4 py-2.5"
+                  className="liquid-glass flex min-h-[52px] items-center justify-between gap-2 rounded-[16px] px-3.5 py-2.5 sm:min-h-[56px] sm:px-4"
                 >
                   <div className="relative z-10 min-w-0">
                     <div className="font-display truncate text-xs font-bold text-white sm:text-sm">
@@ -601,7 +601,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 <button
                   type="button"
                   onClick={() => onNavigate(isAuthenticated ? '/dashboard' : '/login')}
-                  className="liquid-glass flex min-h-[56px] items-center justify-between gap-2 rounded-[16px] px-4 py-2.5 text-left"
+                  className="liquid-glass flex min-h-[52px] items-center justify-between gap-2 rounded-[16px] px-3.5 py-2.5 text-left sm:min-h-[56px] sm:px-4"
                 >
                   <div className="relative z-10 min-w-0">
                     <div className="font-display truncate text-xs font-bold text-white sm:text-sm">
@@ -934,7 +934,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 revealActive={true}
                 fallbackImage={ALPAN_CONFIG.serversScreenshotPath}
                 caption="Открытые серверы ALPAN на экране iPhone 17 Pro"
-                className="!h-[340px] sm:!h-[480px] lg:!h-[580px]"
+                className="!h-[295px] sm:!h-[480px] lg:!h-[580px]"
               />
             </div>
 
@@ -960,9 +960,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 прямо в приложении.
               </p>
 
-              <div className="mt-4 grid grid-cols-3 gap-2 sm:mt-5 sm:gap-2.5">
+              <div className="mt-4 grid grid-cols-3 gap-1.5 sm:mt-5 sm:gap-2.5">
                 <div className="liquid-glass rounded-xl p-2.5 sm:p-3.5">
-                  <div className="tabular-nums font-display text-base font-extrabold text-emerald-300 sm:text-xl">
+                  <div className="tabular-nums font-display text-sm font-extrabold text-emerald-300 sm:text-xl">
                     от 36 ms
                   </div>
                   <div className="mt-0.5 text-[10px] text-white/60 sm:text-[11px]">
@@ -970,7 +970,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   </div>
                 </div>
                 <div className="liquid-glass rounded-xl p-2.5 sm:p-3.5">
-                  <div className="tabular-nums font-display text-base font-extrabold text-white sm:text-xl">
+                  <div className="tabular-nums font-display text-sm font-extrabold text-white sm:text-xl">
                     10 Гбит/с
                   </div>
                   <div className="mt-0.5 text-[10px] text-white/60 sm:text-[11px]">
@@ -978,7 +978,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   </div>
                 </div>
                 <div className="liquid-glass rounded-xl p-2.5 sm:p-3.5">
-                  <div className="font-display text-base font-extrabold text-[#FF6B8B] sm:text-xl">
+                  <div className="font-display text-sm font-extrabold text-[#FF6B8B] sm:text-xl">
                     Автопинг
                   </div>
                   <div className="mt-0.5 text-[10px] text-white/60 sm:text-[11px]">
@@ -1054,7 +1054,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-1 sm:space-y-0">
+              <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-1 sm:gap-2">
                 {ROUTE_NODES.map((node) => {
                   const active = node.id === selectedRoute.id;
                   return (
@@ -1062,13 +1062,13 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                       key={node.id}
                       type="button"
                       onClick={() => setSelectedCityId(node.id)}
-                      className={`flex w-full items-center justify-between gap-2 rounded-[14px] border px-3 py-2.5 text-left transition sm:px-3.5 ${
+                      className={`flex w-full items-center justify-between gap-1.5 rounded-[14px] border px-2.5 py-2 text-left transition sm:gap-2 sm:px-3.5 sm:py-2.5 ${
                         active
                           ? 'border-[#FF123E]/70 bg-[#FF123E]/18 shadow-[0_0_20px_rgba(255,18,62,0.22)]'
                           : 'border-white/10 bg-white/[0.03] hover:border-white/25 hover:bg-white/[0.06]'
                       }`}
                     >
-                      <div className="flex min-w-0 items-center gap-2.5">
+                      <div className="flex min-w-0 items-center gap-2 sm:gap-2.5">
                         <CountryFlagIcon countryId={node.id} />
                         <div className="min-w-0">
                           <div className="truncate font-display text-xs font-bold text-white sm:text-sm">
@@ -1080,7 +1080,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                         </div>
                       </div>
                       <span
-                        className={`tabular-nums shrink-0 text-[11px] font-bold sm:text-xs ${
+                        className={`tabular-nums shrink-0 text-[10.5px] font-bold sm:text-xs ${
                           active ? 'text-[#FF8DA5]' : 'text-emerald-300'
                         }`}
                       >

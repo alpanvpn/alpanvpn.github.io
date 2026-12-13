@@ -83,6 +83,7 @@ export function App() {
 
   useEffect(() => {
     let active = true;
+    void accountService.consumeRedirectResult();
     const unsubscribe = onAuthStateChanged(auth, async (fbUser) => {
       if (!active) return;
       if (fbUser) {

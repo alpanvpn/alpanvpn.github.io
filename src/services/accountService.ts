@@ -1,4 +1,10 @@
-import { signInWithPopup, signOut, type User } from 'firebase/auth';
+import {
+  getRedirectResult,
+  signInWithPopup,
+  signInWithRedirect,
+  signOut,
+  type User,
+} from 'firebase/auth';
 import {
   collection,
   deleteDoc,
@@ -95,10 +101,247 @@ function sanitizeShortId(prefix: string): string {
   return `${prefix}-${Date.now()}-${rand}`.replace(/[^a-zA-Z0-9_-]/g, '');
 }
 
+const inFlightAccountLoads = new Map<string, Promise<AlpanAccountState>>();
+
+async function loadOrCreateAccountInternal(
+  fbUser: User,
+  claimTrial = false
+): Promise<AlpanAccountState> {
+  const uid = fbUser.uid;
+  const userRef = doc(db, 'users', uid);
+  const userPath = `users/${uid}`;
+
+  let userSnap;
+  try {
+    userSnap = await getDoc(userRef);
+  } catch (err) {
+    handleFirestoreError(err, OperationType.GET, userPath);
+  }
+
+  const email = (fbUser.email || 'user@alpan.app').slice(0, 180);
+  const shortCode = uid.slice(0, 6).toUpperCase();
+  const displayName = (
+    fbUser.displayName ||
+    email.split('@')[0] ||
+    'Пользователь ALPAN'
+  ).slice(0, 120);
+  const handle = `@${(email.split('@')[0] || 'alpan_user')
+    .replace(/[^a-zA-Z0-9_]/g, '')
+    .slice(0, 20) || 'alpan'}`;
+
+  if (!userSnap.exists()) {
+    const initialDays = 5;
+    const expiresAt = new Date(Date.now() + initialDays * 86400_000).toISOString();
+    const referralCode = `ALPAN-${shortCode}`;
+    const newProfile = {
+      uid,
+      displayName,
+      handle,
+      email,
+      status: 'active',
+      planLabel: 'Пробный доступ · 5 дней',
+      expiresAt,
+      deviceLimit: 3,
+      subscriptionKey: `https://sub.alpan.app/v2/key/ALP-${shortCode}-REALITY-EU`,
+      trafficUsedTb: '0,00 ТБ',
+      trialClaimed: true,
+      referralCode,
+      referralLink: `${ALPAN_CONFIG.botUrl}_ref_${shortCode}`,
+      invitedCount: 0,
+      earnedRub: 0,
+      balanceRub: 0,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    };
+
+    // Сначала создаём родительский документ пользователя, чтобы exists() в правилах подколлекций сразу срабатывал
+    try {
+      await setDoc(userRef, newProfile);
+    } catch (err) {
+      handleFirestoreError(err, OperationType.CREATE, userPath);
+    }
+
+    const devId = 'dev-primary';
+    const histId = sanitizeShortId('hist');
+
+    const childBatch = writeBatch(db);
+    childBatch.set(doc(db, 'users', uid, 'devices', devId), {
+      id: devId,
+      ownerUid: uid,
+      name: 'Текущее устройство',
+      platform: 'iOS',
+      client: 'INCY v2.7.8',
+      lastActive: 'Сейчас онлайн',
+      location: 'Финляндия · 38ms',
+      createdAt: serverTimestamp(),
+    });
+    childBatch.set(doc(db, 'users', uid, 'history', histId), {
+      id: histId,
+      ownerUid: uid,
+      date: new Date().toLocaleDateString('ru-RU'),
+      title: 'Стартовый доступ: 5 дней бесплатно',
+      amountLabel: '0 ₽',
+      daysDelta: '+5 дн.',
+      method: 'Google ID · ALPAN',
+      status: 'Начислено',
+      createdAt: serverTimestamp(),
+    });
+
+    try {
+      await childBatch.commit();
+    } catch (err) {
+      handleFirestoreError(err, OperationType.WRITE, `${userPath}/subcollections`);
+    }
+  } else if (claimTrial && userSnap.data().trialClaimed === false) {
+    const data = userSnap.data();
+    const nextExpires = addDaysIso(String(data.expiresAt), 5);
+    const histId = sanitizeShortId('hist');
+    try {
+      await updateDoc(userRef, {
+        expiresAt: nextExpires,
+        status: 'active',
+        trialClaimed: true,
+        updatedAt: serverTimestamp(),
+      });
+      await setDoc(doc(db, 'users', uid, 'history', histId), {
+        id: histId,
+        ownerUid: uid,
+        date: new Date().toLocaleDateString('ru-RU'),
+        title: 'Активация 5 подарочных дней',
+        amountLabel: '0 ₽',
+        daysDelta: '+5 дн.',
+        method: 'ALPAN Trial',
+        status: 'Начислено',
+        createdAt: serverTimestamp(),
+      });
+    } catch (err) {
+      handleFirestoreError(err, OperationType.UPDATE, userPath);
+    }
+  }
+
+  // Re-read consistent profile + subcollections with query limits
+  let freshProfileSnap;
+  try {
+    freshProfileSnap = await getDoc(userRef);
+  } catch (err) {
+    handleFirestoreError(err, OperationType.GET, userPath);
+  }
+
+  const p = freshProfileSnap.data()!;
+
+  let devices: ConnectedDevice[] = [];
+  const devicesPath = `users/${uid}/devices`;
+  try {
+    const devQ = query(
+      collection(db, devicesPath),
+      where('ownerUid', '==', uid),
+      limit(20)
+    );
+    const devSnap = await getDocs(devQ);
+    devices = devSnap.docs.map((d) => {
+      const val = d.data();
+      return {
+        id: String(val.id || d.id),
+        name: String(val.name),
+        platform: val.platform as ConnectedDevice['platform'],
+        client: String(val.client),
+        lastActive: String(val.lastActive),
+        location: String(val.location),
+      };
+    });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.LIST, devicesPath);
+  }
+
+  let history: SubscriptionHistoryItem[] = [];
+  const historyPath = `users/${uid}/history`;
+  try {
+    const histQ = query(
+      collection(db, historyPath),
+      where('ownerUid', '==', uid),
+      limit(30)
+    );
+    const histSnap = await getDocs(histQ);
+    const rows = histSnap.docs.map((d) => {
+      const val = d.data();
+      const tsMs =
+        typeof val.createdAt?.toMillis === 'function' ? val.createdAt.toMillis() : 0;
+      return {
+        tsMs,
+        item: {
+          id: String(val.id || d.id),
+          date: String(val.date),
+          title: String(val.title),
+          amountLabel: String(val.amountLabel),
+          daysDelta: String(val.daysDelta),
+          method: String(val.method),
+          status: val.status as SubscriptionHistoryItem['status'],
+        },
+      };
+    });
+    rows.sort((a, b) => b.tsMs - a.tsMs);
+    history = rows.map((r) => r.item);
+  } catch (err) {
+    handleFirestoreError(err, OperationType.LIST, historyPath);
+  }
+
+  return {
+    isAuthenticated: true,
+    user: {
+      id: String(p.uid).slice(0, 10).toUpperCase(),
+      displayName: String(p.displayName),
+      handle: String(p.handle),
+      email: String(p.email),
+      syncedWithBot: true,
+    },
+    subscription: {
+      status: p.status === 'expired' ? 'expired' : 'active',
+      planLabel: String(p.planLabel),
+      expiresAt: String(p.expiresAt),
+      deviceLimit: Number(p.deviceLimit) || 3,
+      subscriptionKey: String(p.subscriptionKey),
+      trafficUsedTb: String(p.trafficUsedTb),
+      trialClaimed: Boolean(p.trialClaimed),
+    },
+    devices,
+    history,
+    referral: {
+      invitedCount: Number(p.invitedCount) || 0,
+      earnedRub: Number(p.earnedRub) || 0,
+      balanceRub: Number(p.balanceRub) || 0,
+      code: String(p.referralCode),
+      link: String(p.referralLink),
+    },
+  };
+}
+
 export const accountService = {
-  async signInWithGoogle(): Promise<User> {
-    const result = await signInWithPopup(auth, googleProvider);
-    return result.user;
+  async signInWithGoogle(): Promise<User | null> {
+    try {
+      const result = await signInWithPopup(auth, googleProvider);
+      return result.user;
+    } catch (err) {
+      const code = (err as { code?: string })?.code || '';
+      const inIframe = window.self !== window.top;
+      if (
+        !inIframe &&
+        (code === 'auth/popup-blocked' ||
+          code === 'auth/operation-not-supported-in-this-environment')
+      ) {
+        await signInWithRedirect(auth, googleProvider);
+        return null;
+      }
+      throw err;
+    }
+  },
+
+  async consumeRedirectResult(): Promise<User | null> {
+    try {
+      const res = await getRedirectResult(auth);
+      return res?.user ?? null;
+    } catch {
+      return null;
+    }
   },
 
   async logout(): Promise<void> {
@@ -109,206 +352,15 @@ export const accountService = {
     fbUser: User,
     claimTrial = false
   ): Promise<AlpanAccountState> {
-    const uid = fbUser.uid;
-    const userRef = doc(db, 'users', uid);
-    const userPath = `users/${uid}`;
-
-    let userSnap;
-    try {
-      userSnap = await getDoc(userRef);
-    } catch (err) {
-      handleFirestoreError(err, OperationType.GET, userPath);
+    const existingPromise = inFlightAccountLoads.get(fbUser.uid);
+    if (existingPromise) {
+      return existingPromise;
     }
-
-    const email = (fbUser.email || 'user@alpan.app').slice(0, 180);
-    const shortCode = uid.slice(0, 6).toUpperCase();
-    const displayName = (
-      fbUser.displayName ||
-      email.split('@')[0] ||
-      'Пользователь ALPAN'
-    ).slice(0, 120);
-    const handle = `@${(email.split('@')[0] || 'alpan_user')
-      .replace(/[^a-zA-Z0-9_]/g, '')
-      .slice(0, 20) || 'alpan'}`;
-
-    if (!userSnap.exists()) {
-      const initialDays = 5;
-      const expiresAt = new Date(Date.now() + initialDays * 86400_000).toISOString();
-      const referralCode = `ALPAN-${shortCode}`;
-      const newProfile = {
-        uid,
-        displayName,
-        handle,
-        email,
-        status: 'active',
-        planLabel: 'Пробный доступ · 5 дней',
-        expiresAt,
-        deviceLimit: 3,
-        subscriptionKey: `https://sub.alpan.app/v2/key/ALP-${shortCode}-REALITY-EU`,
-        trafficUsedTb: '0,00 ТБ',
-        trialClaimed: true,
-        referralCode,
-        referralLink: `${ALPAN_CONFIG.botUrl}_ref_${shortCode}`,
-        invitedCount: 0,
-        earnedRub: 0,
-        balanceRub: 0,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      };
-
-      const devId = 'dev-primary';
-      const histId = sanitizeShortId('hist');
-
-      const batch = writeBatch(db);
-      batch.set(userRef, newProfile);
-      batch.set(doc(db, 'users', uid, 'devices', devId), {
-        id: devId,
-        ownerUid: uid,
-        name: 'Текущее устройство',
-        platform: 'iOS',
-        client: 'INCY v2.7.8',
-        lastActive: 'Сейчас онлайн',
-        location: 'Финляндия · 38ms',
-        createdAt: serverTimestamp(),
-      });
-      batch.set(doc(db, 'users', uid, 'history', histId), {
-        id: histId,
-        ownerUid: uid,
-        date: new Date().toLocaleDateString('ru-RU'),
-        title: 'Стартовый доступ: 5 дней бесплатно',
-        amountLabel: '0 ₽',
-        daysDelta: '+5 дн.',
-        method: 'Google ID · ALPAN',
-        status: 'Начислено',
-        createdAt: serverTimestamp(),
-      });
-
-      try {
-        await batch.commit();
-      } catch (err) {
-        handleFirestoreError(err, OperationType.WRITE, userPath);
-      }
-    } else if (claimTrial && userSnap.data().trialClaimed === false) {
-      const data = userSnap.data();
-      const nextExpires = addDaysIso(String(data.expiresAt), 5);
-      const histId = sanitizeShortId('hist');
-      try {
-        await updateDoc(userRef, {
-          expiresAt: nextExpires,
-          status: 'active',
-          trialClaimed: true,
-          updatedAt: serverTimestamp(),
-        });
-        await setDoc(doc(db, 'users', uid, 'history', histId), {
-          id: histId,
-          ownerUid: uid,
-          date: new Date().toLocaleDateString('ru-RU'),
-          title: 'Активация 5 подарочных дней',
-          amountLabel: '0 ₽',
-          daysDelta: '+5 дн.',
-          method: 'ALPAN Trial',
-          status: 'Начислено',
-          createdAt: serverTimestamp(),
-        });
-      } catch (err) {
-        handleFirestoreError(err, OperationType.UPDATE, userPath);
-      }
-    }
-
-    // Re-read consistent profile + subcollections with query limits
-    let freshProfileSnap;
-    try {
-      freshProfileSnap = await getDoc(userRef);
-    } catch (err) {
-      handleFirestoreError(err, OperationType.GET, userPath);
-    }
-
-    const p = freshProfileSnap.data()!;
-
-    let devices: ConnectedDevice[] = [];
-    const devicesPath = `users/${uid}/devices`;
-    try {
-      const devQ = query(
-        collection(db, devicesPath),
-        where('ownerUid', '==', uid),
-        limit(20)
-      );
-      const devSnap = await getDocs(devQ);
-      devices = devSnap.docs.map((d) => {
-        const val = d.data();
-        return {
-          id: String(val.id || d.id),
-          name: String(val.name),
-          platform: val.platform as ConnectedDevice['platform'],
-          client: String(val.client),
-          lastActive: String(val.lastActive),
-          location: String(val.location),
-        };
-      });
-    } catch (err) {
-      handleFirestoreError(err, OperationType.LIST, devicesPath);
-    }
-
-    let history: SubscriptionHistoryItem[] = [];
-    const historyPath = `users/${uid}/history`;
-    try {
-      const histQ = query(
-        collection(db, historyPath),
-        where('ownerUid', '==', uid),
-        limit(30)
-      );
-      const histSnap = await getDocs(histQ);
-      const rows = histSnap.docs.map((d) => {
-        const val = d.data();
-        const tsMs =
-          typeof val.createdAt?.toMillis === 'function' ? val.createdAt.toMillis() : 0;
-        return {
-          tsMs,
-          item: {
-            id: String(val.id || d.id),
-            date: String(val.date),
-            title: String(val.title),
-            amountLabel: String(val.amountLabel),
-            daysDelta: String(val.daysDelta),
-            method: String(val.method),
-            status: val.status as SubscriptionHistoryItem['status'],
-          },
-        };
-      });
-      rows.sort((a, b) => b.tsMs - a.tsMs);
-      history = rows.map((r) => r.item);
-    } catch (err) {
-      handleFirestoreError(err, OperationType.LIST, historyPath);
-    }
-
-    return {
-      isAuthenticated: true,
-      user: {
-        id: String(p.uid).slice(0, 10).toUpperCase(),
-        displayName: String(p.displayName),
-        handle: String(p.handle),
-        email: String(p.email),
-        syncedWithBot: true,
-      },
-      subscription: {
-        status: p.status === 'expired' ? 'expired' : 'active',
-        planLabel: String(p.planLabel),
-        expiresAt: String(p.expiresAt),
-        deviceLimit: Number(p.deviceLimit) || 3,
-        subscriptionKey: String(p.subscriptionKey),
-        trafficUsedTb: String(p.trafficUsedTb),
-        trialClaimed: Boolean(p.trialClaimed),
-      },
-      devices,
-      history,
-      referral: {
-        invitedCount: Number(p.invitedCount) || 0,
-        earnedRub: Number(p.earnedRub) || 0,
-        balanceRub: Number(p.balanceRub) || 0,
-        code: String(p.referralCode),
-        link: String(p.referralLink),
-      },
-    };
+    const promise = loadOrCreateAccountInternal(fbUser, claimTrial).finally(() => {
+      inFlightAccountLoads.delete(fbUser.uid);
+    });
+    inFlightAccountLoads.set(fbUser.uid, promise);
+    return promise;
   },
 
   async unlinkDevice(

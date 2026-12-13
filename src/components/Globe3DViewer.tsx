@@ -582,7 +582,7 @@ export const Globe3DViewer: React.FC<Globe3DViewerProps> = ({
 
   return (
     <div
-      className={`relative flex h-[280px] w-full items-center justify-center sm:h-[360px] lg:h-[420px] ${className}`}
+      className={`relative flex h-[245px] w-full items-center justify-center sm:h-[360px] lg:h-[420px] ${className}`}
     >
       {/* Яркая атмосферная подсветка позади планеты */}
       <div
