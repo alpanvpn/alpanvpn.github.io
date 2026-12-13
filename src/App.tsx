@@ -1,13 +1,19 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
 import { onAuthStateChanged } from 'firebase/auth';
 import { Preloader } from './components/Preloader';
 import { StarfieldBackground } from './components/StarfieldBackground';
 import { LandingPage } from './components/LandingPage';
-import { AuthPage } from './components/AuthPage';
-import { DashboardPage, type DashboardTab } from './components/DashboardPage';
+import { type DashboardTab } from './components/DashboardPage';
 import { accountService, type AlpanAccountState } from './services/accountService';
 import { ALPAN_CONFIG, type PricingTier } from './data/alpanData';
 import { auth } from './firebase';
+
+const AuthPage = lazy(() =>
+  import('./components/AuthPage').then((m) => ({ default: m.AuthPage }))
+);
+const DashboardPage = lazy(() =>
+  import('./components/DashboardPage').then((m) => ({ default: m.DashboardPage }))
+);
 
 interface ParsedRoute {
   path: '/' | '/login' | '/dashboard';
@@ -128,7 +134,7 @@ export function App() {
   useEffect(() => {
     const failsafe = window.setTimeout(() => {
       setPreloaderDone(true);
-    }, 3800);
+    }, 1250);
     return () => window.clearTimeout(failsafe);
   }, []);
 
@@ -193,38 +199,54 @@ export function App() {
           )}
 
           {activeView === '/login' && (
-            <AuthPage
-              isTrialIntent={isTrialIntent}
-              onBack={() => navigate('/')}
-              onSuccess={(nextState) => {
-                setAccount(nextState);
-                if (pendingPlan || route.params.get('plan')) {
-                  navigate(
-                    `/dashboard?tab=renew&plan=${planParam}${
-                      devicesParam ? `&devices=${devicesParam}` : ''
-                    }`
-                  );
-                } else {
-                  navigate('/dashboard');
-                }
-              }}
-            />
+            <Suspense
+              fallback={
+                <div className="flex min-h-screen items-center justify-center text-sm text-white/70">
+                  Загрузка входа…
+                </div>
+              }
+            >
+              <AuthPage
+                isTrialIntent={isTrialIntent}
+                onBack={() => navigate('/')}
+                onSuccess={(nextState) => {
+                  setAccount(nextState);
+                  if (pendingPlan || route.params.get('plan')) {
+                    navigate(
+                      `/dashboard?tab=renew&plan=${planParam}${
+                        devicesParam ? `&devices=${devicesParam}` : ''
+                      }`
+                    );
+                  } else {
+                    navigate('/dashboard');
+                  }
+                }}
+              />
+            </Suspense>
           )}
 
           {activeView === '/dashboard' && authReady && account && (
-            <DashboardPage
-              account={account}
-              initialTab={dashboardTab}
-              initialPlanId={planParam}
-              initialDeviceCount={devicesParam}
-              onUpdateAccount={setAccount}
-              onLogout={async () => {
-                await accountService.logout();
-                setAccount(null);
-                navigate('/');
-              }}
-              onBackHome={() => navigate('/')}
-            />
+            <Suspense
+              fallback={
+                <div className="flex min-h-screen items-center justify-center text-sm text-white/70">
+                  Загрузка личного кабинета…
+                </div>
+              }
+            >
+              <DashboardPage
+                account={account}
+                initialTab={dashboardTab}
+                initialPlanId={planParam}
+                initialDeviceCount={devicesParam}
+                onUpdateAccount={setAccount}
+                onLogout={async () => {
+                  await accountService.logout();
+                  setAccount(null);
+                  navigate('/');
+                }}
+                onBackHome={() => navigate('/')}
+              />
+            </Suspense>
           )}
         </div>
       </div>

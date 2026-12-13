@@ -14,5 +14,17 @@ export default defineConfig({
     outDir: 'dist',
     assetsDir: 'assets',
     sourcemap: false,
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (!id.includes('node_modules')) return undefined;
+          if (id.includes('three')) return 'vendor-three';
+          if (id.includes('firebase')) return 'vendor-firebase';
+          if (id.includes('lucide-react')) return 'vendor-icons';
+          if (id.includes('react')) return 'vendor-react';
+          return undefined;
+        },
+      },
+    },
   },
 });

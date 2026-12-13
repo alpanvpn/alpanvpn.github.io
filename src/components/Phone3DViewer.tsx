@@ -468,10 +468,9 @@ export const Phone3DViewer: React.FC<Phone3DViewerProps> = ({
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.08;
-    // Full crisp DPR up to 2 on hardware GPUs so screenshot text stays razor-sharp
-    renderer.setPixelRatio(
-      isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 2)
-    );
+    // Full crisp DPR up to 3 on Retina/mobile GPUs so screenshot text stays razor-sharp
+    const targetDpr = isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 3);
+    renderer.setPixelRatio(targetDpr);
 
     const width = container.clientWidth || 380;
     const height = container.clientHeight || 520;
@@ -496,9 +495,18 @@ export const Phone3DViewer: React.FC<Phone3DViewerProps> = ({
     scene.environment = envTexture;
     pmrem.dispose();
 
-    // Generous framing with plenty of vertical headroom so levitation never clips
-    const camera = new THREE.PerspectiveCamera(34, width / height, 0.1, 50);
-    camera.position.set(0, 0.02, 6.15);
+    // Dynamically fit entire tilted + levitating iPhone inside WebGL frustum on any aspect ratio
+    const camera = new THREE.PerspectiveCamera(33, width / height, 0.1, 50);
+    const computeSafeCameraZ = (w: number, h: number) => {
+      const aspect = Math.max(0.42, w / Math.max(1, h));
+      const halfV = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
+      const halfH = halfV * aspect;
+      const requiredHalfH = 2.04;
+      const requiredHalfW = 1.22;
+      return Math.max(6.45, requiredHalfH / halfV, requiredHalfW / halfH);
+    };
+    let safeCamZ = computeSafeCameraZ(width, height);
+    camera.position.set(0, 0.02, safeCamZ);
 
     const hemi = new THREE.HemisphereLight(0xffffff, 0x160a14, 0.9);
     scene.add(hemi);
@@ -526,14 +534,14 @@ export const Phone3DViewer: React.FC<Phone3DViewerProps> = ({
     renderer.domElement.style.touchAction = 'pan-y';
 
     // Resting angled showcase pose
-    const restRotX = 0.06;
-    const restRotY = entranceFrom === 'right' ? -0.26 : 0.26;
-    const restRotZ = entranceFrom === 'right' ? -0.12 : 0.11;
+    const restRotX = 0.05;
+    const restRotY = entranceFrom === 'right' ? -0.22 : 0.22;
+    const restRotZ = entranceFrom === 'right' ? -0.09 : 0.08;
 
-    // Starting off-axis entrance pose
-    const startPosX = entranceFrom === 'right' ? 2.15 : -2.15;
-    const startRotY = entranceFrom === 'right' ? 0.84 : -0.84;
-    const startRotZ = entranceFrom === 'right' ? -0.26 : 0.26;
+    // Centered 3D entrance pose so corners stay inside canvas bounds at all times
+    const startPosX = entranceFrom === 'right' ? 0.22 : -0.22;
+    const startRotY = entranceFrom === 'right' ? 0.52 : -0.52;
+    const startRotZ = entranceFrom === 'right' ? -0.16 : 0.16;
 
     const phonePivot = new THREE.Group();
     if (prefersReducedMotion) {
@@ -541,9 +549,9 @@ export const Phone3DViewer: React.FC<Phone3DViewerProps> = ({
       phonePivot.rotation.set(restRotX, restRotY, restRotZ);
       phonePivot.scale.setScalar(1);
     } else {
-      phonePivot.position.set(startPosX, -0.26, 0);
-      phonePivot.rotation.set(0.14, startRotY, startRotZ);
-      phonePivot.scale.setScalar(0.86);
+      phonePivot.position.set(startPosX, -0.08, 0);
+      phonePivot.rotation.set(0.1, startRotY, startRotZ);
+      phonePivot.scale.setScalar(0.88);
     }
     scene.add(phonePivot);
 
@@ -559,7 +567,7 @@ export const Phone3DViewer: React.FC<Phone3DViewerProps> = ({
 
     resetRef.current = () => {
       userRotated = false;
-      camera.position.set(0, 0.02, 6.15);
+      camera.position.set(0, 0.02, safeCamZ);
       controls.target.set(0, 0, 0);
       controls.update();
       phonePivot.rotation.set(restRotX, restRotY, restRotZ);
@@ -575,9 +583,10 @@ export const Phone3DViewer: React.FC<Phone3DViewerProps> = ({
         screenTex = rawTex.clone();
         screenTex.colorSpace = THREE.SRGBColorSpace;
         screenTex.generateMipmaps = true;
-        screenTex.minFilter = THREE.LinearMipmapLinearFilter;
+        // LinearMipmapNearestFilter preserves sharp UI typography without trilinear blur
+        screenTex.minFilter = THREE.LinearMipmapNearestFilter;
         screenTex.magFilter = THREE.LinearFilter;
-        screenTex.anisotropy = Math.min(16, renderer.capabilities.getMaxAnisotropy());
+        screenTex.anisotropy = renderer.capabilities.getMaxAnisotropy();
         screenTex.needsUpdate = true;
       }
 
@@ -598,7 +607,11 @@ export const Phone3DViewer: React.FC<Phone3DViewerProps> = ({
       if (!container || disposed) return;
       const w = container.clientWidth || 380;
       const h = container.clientHeight || 520;
+      const nextDpr = isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 3);
+      renderer.setPixelRatio(nextDpr);
+      safeCamZ = computeSafeCameraZ(w, h);
       camera.aspect = w / h;
+      camera.position.set(0, 0.02, safeCamZ);
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
     };
@@ -652,32 +665,31 @@ export const Phone3DViewer: React.FC<Phone3DViewerProps> = ({
 
         if (shouldArrive) {
           if (entranceProgress < 1) {
-            entranceProgress = Math.min(1, entranceProgress + delta * 0.88);
-            // Smooth cubic-quintic curved ease + gentle 3D arc path
-            const ease = 1 - Math.pow(1 - entranceProgress, 3.6);
+            entranceProgress = Math.min(1, entranceProgress + delta * 1.15);
+            const ease = 1 - Math.pow(1 - entranceProgress, 3.4);
             const arcCurve = Math.sin(entranceProgress * Math.PI);
 
             phonePivot.position.x = THREE.MathUtils.lerp(startPosX, 0, ease);
             phonePivot.position.y =
-              THREE.MathUtils.lerp(-0.24, 0, ease) + arcCurve * 0.16;
-            phonePivot.position.z = arcCurve * 0.32;
+              THREE.MathUtils.lerp(-0.08, 0, ease) + arcCurve * 0.06;
+            phonePivot.position.z = arcCurve * 0.14;
 
-            phonePivot.scale.setScalar(THREE.MathUtils.lerp(0.84, 1, ease));
+            phonePivot.scale.setScalar(THREE.MathUtils.lerp(0.88, 1, ease));
 
             if (!isDragging && !userRotated) {
-              phonePivot.rotation.x = THREE.MathUtils.lerp(0.18, restRotX, ease);
+              phonePivot.rotation.x = THREE.MathUtils.lerp(0.1, restRotX, ease);
               phonePivot.rotation.y = THREE.MathUtils.lerp(startRotY, restRotY, ease);
               phonePivot.rotation.z = THREE.MathUtils.lerp(startRotZ, restRotZ, ease);
             }
           } else {
             const scrollInfluence =
               entranceFrom === 'right'
-                ? Math.min(window.scrollY / 900, 1) * -0.15
+                ? Math.min(window.scrollY / 900, 1) * -0.09
                 : 0;
             const bobY =
               !isDragging && !prefersReducedMotion
-                ? Math.sin(elapsed * 0.85) * 0.036 +
-                  Math.cos(elapsed * 0.42) * 0.012
+                ? Math.sin(elapsed * 0.85) * 0.026 +
+                  Math.cos(elapsed * 0.42) * 0.008
                 : 0;
 
             phonePivot.position.x = THREE.MathUtils.damp(
@@ -710,10 +722,10 @@ export const Phone3DViewer: React.FC<Phone3DViewerProps> = ({
             if (!isDragging && !userRotated) {
               const idleYaw = prefersReducedMotion
                 ? 0
-                : Math.sin(elapsed * 0.58) * 0.095;
+                : Math.sin(elapsed * 0.58) * 0.07;
               phonePivot.rotation.x = THREE.MathUtils.damp(
                 phonePivot.rotation.x,
-                restRotX + (prefersReducedMotion ? 0 : Math.cos(elapsed * 0.5) * 0.025),
+                restRotX + (prefersReducedMotion ? 0 : Math.cos(elapsed * 0.5) * 0.018),
                 2.8,
                 delta
               );
@@ -725,7 +737,7 @@ export const Phone3DViewer: React.FC<Phone3DViewerProps> = ({
               );
               phonePivot.rotation.z = THREE.MathUtils.damp(
                 phonePivot.rotation.z,
-                restRotZ + scrollInfluence * 0.35,
+                restRotZ + scrollInfluence * 0.25,
                 2.8,
                 delta
               );
@@ -808,7 +820,7 @@ export const Phone3DViewer: React.FC<Phone3DViewerProps> = ({
       ) : (
         <div
           ref={containerRef}
-          className="relative z-10 h-full w-full cursor-grab overflow-visible drop-shadow-[0_28px_42px_rgba(0,0,0,0.9)] active:cursor-grabbing"
+          className="relative z-10 -mx-3 -my-3 h-[calc(100%+1.5rem)] w-[calc(100%+1.5rem)] cursor-grab overflow-visible active:cursor-grabbing sm:-mx-6 sm:-my-5 sm:h-[calc(100%+2.5rem)] sm:w-[calc(100%+3rem)]"
           aria-label={caption}
         />
       )}

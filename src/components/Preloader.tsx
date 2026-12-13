@@ -11,8 +11,8 @@ export const Preloader: React.FC<PreloaderProps> = ({ onReady }) => {
 
   useEffect(() => {
     let mounted = true;
-    const MIN_DURATION = 2000;
-    const MAX_WAIT = 3200;
+    const MIN_DURATION = 420;
+    const MAX_WAIT = 850;
 
     const minTimerPromise = new Promise<void>((resolve) => {
       window.setTimeout(resolve, MIN_DURATION);
@@ -28,7 +28,7 @@ export const Preloader: React.FC<PreloaderProps> = ({ onReady }) => {
       setExiting(true);
       window.setTimeout(() => {
         if (mounted) onReady();
-      }, 380);
+      }, 240);
     });
 
     return () => {
@@ -38,8 +38,8 @@ export const Preloader: React.FC<PreloaderProps> = ({ onReady }) => {
 
   return (
     <div
-      className={`fixed inset-0 z-50 flex items-center justify-center bg-[#010102] transition-all duration-400 ease-out ${
-        exiting ? 'pointer-events-none scale-[1.04] opacity-0 blur-xl' : 'opacity-100'
+      className={`fixed inset-0 z-50 flex items-center justify-center bg-[#010102] transition-all duration-250 ease-out ${
+        exiting ? 'pointer-events-none scale-[1.03] opacity-0 blur-lg' : 'opacity-100'
       }`}
       aria-label="Загрузка ALPAN"
     >

@@ -35,7 +35,7 @@ function loadTextureHighQuality(url: string): Promise<THREE.Texture | null> {
   });
 }
 
-function loadGlbWithTimeout(url: string, timeoutMs = 4500): Promise<GLTF> {
+function loadGlbWithTimeout(url: string, timeoutMs = 1600): Promise<GLTF> {
   return new Promise((resolve, reject) => {
     const loader = new GLTFLoader();
     loader.setCrossOrigin('anonymous');
@@ -78,10 +78,10 @@ function loadGlbWithTimeout(url: string, timeoutMs = 4500): Promise<GLTF> {
 
 async function loadIphoneModel(): Promise<GLTF | null> {
   try {
-    return await loadGlbWithTimeout(ALPAN_CONFIG.glbPrimaryUrl, 4500);
+    return await loadGlbWithTimeout(ALPAN_CONFIG.glbPrimaryUrl, 1600);
   } catch {
     try {
-      return await loadGlbWithTimeout(ALPAN_CONFIG.glbFallbackUrl, 4500);
+      return await loadGlbWithTimeout(ALPAN_CONFIG.glbFallbackUrl, 1600);
     } catch {
       return null;
     }

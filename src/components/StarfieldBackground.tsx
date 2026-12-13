@@ -12,11 +12,11 @@ export const StarfieldBackground: React.FC = () => {
 
     const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const isMobile = window.innerWidth < 768;
-    const starCount = isMobile ? 105 : 195;
+    const starCount = isMobile ? 80 : 145;
 
     let width = window.innerWidth;
     let height = window.innerHeight;
-    const dpr = Math.min(window.devicePixelRatio || 1, 1.75);
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
 
     const resize = () => {
       width = window.innerWidth;
@@ -31,20 +31,27 @@ export const StarfieldBackground: React.FC = () => {
     window.addEventListener('resize', resize);
 
     const stars = Array.from({ length: starCount }, () => {
+      const depth = 0.2 + Math.random() * 0.8; // 0.2 far, 1.0 near
+      const angle = Math.random() * Math.PI * 2;
+      const baseDrift = 0.03 + depth * 0.055; // спокойный медленный дрейф без резких рывков
       const tintPick = Math.random();
       return {
-        x: (Math.random() - 0.5) * width * 2,
-        y: (Math.random() - 0.5) * height * 2.4,
-        z: Math.random() * width + 1,
-        twinkleOffset: Math.random() * Math.PI * 2,
-        depthParallax: 0.08 + Math.random() * 0.18,
-        tint: tintPick > 0.72 ? 'crimson' : tintPick > 0.56 ? 'rose' : 'white',
+        x: Math.random() * width,
+        y: Math.random() * height,
+        vx: Math.cos(angle) * baseDrift,
+        vy: Math.sin(angle) * baseDrift,
+        radius: 0.55 + depth * 1.15,
+        baseAlpha: 0.24 + depth * 0.58,
+        twinklePhase: Math.random() * Math.PI * 2,
+        twinkleSpeed: 0.45 + Math.random() * 0.9,
+        depthParallax: 0.025 + depth * 0.065,
+        hasGlow: depth > 0.82,
+        tint: tintPick > 0.78 ? 'crimson' : tintPick > 0.6 ? 'rose' : 'white',
       };
     });
 
     let rafId = 0;
-    const speed = prefersReduced ? 0 : 0.36;
-    let frameTime = 0;
+    let lastTime = performance.now();
     let smoothScrollY = window.scrollY;
     let targetScrollY = window.scrollY;
 
@@ -53,61 +60,75 @@ export const StarfieldBackground: React.FC = () => {
     };
     window.addEventListener('scroll', onScroll, { passive: true });
 
-    const draw = () => {
+    const draw = (now: number) => {
       if (document.hidden) {
+        lastTime = now;
         rafId = window.requestAnimationFrame(draw);
         return;
       }
 
-      frameTime += 0.022;
-      // Smooth damped scroll parallax — background moves significantly slower than foreground
-      smoothScrollY += (targetScrollY - smoothScrollY) * 0.085;
+      const dt = Math.min((now - lastTime) / 16.667, 2.5);
+      lastTime = now;
+      const tSec = now * 0.001;
 
+      // Плавный и мягкий параллакс туманности при прокрутке
+      smoothScrollY += (targetScrollY - smoothScrollY) * 0.075;
       if (nebulaLayerRef.current && !prefersReduced) {
-        const nebulaOffsetY = -(smoothScrollY * 0.08) % 280;
+        const nebulaOffsetY = -(smoothScrollY * 0.06) % 240;
         nebulaLayerRef.current.style.transform = `translate3d(0, ${nebulaOffsetY.toFixed(1)}px, 0)`;
       }
 
-      // Clean dark clear preserving bright starlight trails subtly
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.38)';
-      ctx.fillRect(0, 0, width, height);
+      // Полная чистая очистка — звёзды не оставляют прямых полос при прокрутке
+      ctx.clearRect(0, 0, width, height);
 
-      const cx = width / 2;
-      const cy = height / 2;
+      const pad = 16;
+      const spanW = width + pad * 2;
+      const spanH = height + pad * 2;
 
       for (let i = 0; i < stars.length; i++) {
         const s = stars[i];
-        s.z -= speed;
-        if (s.z <= 1) {
-          s.z = width;
-          s.x = (Math.random() - 0.5) * width * 2;
-          s.y = (Math.random() - 0.5) * height * 2.4;
+
+        if (!prefersReduced) {
+          // Мягкий орбитально-дрейфовый полёт в разных направлениях
+          const swayX = Math.sin(tSec * 0.25 + s.twinklePhase) * 0.018;
+          const swayY = Math.cos(tSec * 0.21 + s.twinklePhase) * 0.018;
+          s.x += (s.vx + swayX) * dt;
+          s.y += (s.vy + swayY) * dt;
+
+          if (s.x < -pad) s.x += spanW;
+          if (s.x > width + pad) s.x -= spanW;
+          if (s.y < -pad) s.y += spanH;
+          if (s.y > height + pad) s.y -= spanH;
         }
 
-        const parallaxShiftY = prefersReduced ? 0 : smoothScrollY * s.depthParallax;
-        const projX = (s.x / s.z) * (width * 0.46) + cx;
-        let projY = (s.y / s.z) * (height * 0.46) + cy - parallaxShiftY;
+        const parallaxY = prefersReduced ? 0 : smoothScrollY * s.depthParallax;
+        const drawX = s.x;
+        const drawY = ((((s.y - parallaxY + pad) % spanH) + spanH) % spanH) - pad;
 
-        // Wrap vertically across the viewport + margin so stars stay evenly distributed at any scroll depth
-        const span = height + 40;
-        projY = ((((projY + 20) % span) + span) % span) - 20;
+        const twinkle = 0.72 + Math.sin(tSec * s.twinkleSpeed + s.twinklePhase) * 0.28;
+        const alpha = Math.min(0.95, s.baseAlpha * twinkle);
 
-        if (projX < -6 || projX > width + 6) continue;
-
-        const depthFactor = Math.max(0, 1 - s.z / width);
-        const twinkle = 0.78 + Math.sin(frameTime + s.twinkleOffset) * 0.22;
-        const r = Math.max(0.6, depthFactor * 2.25);
-        const alpha = Math.min(0.98, (0.28 + depthFactor * 0.85) * twinkle);
+        if (s.hasGlow) {
+          ctx.beginPath();
+          ctx.fillStyle =
+            s.tint === 'crimson'
+              ? `rgba(255, 32, 78, ${alpha * 0.16})`
+              : s.tint === 'rose'
+                ? `rgba(255, 165, 195, ${alpha * 0.14})`
+                : `rgba(255, 255, 255, ${alpha * 0.14})`;
+          ctx.arc(drawX, drawY, s.radius * 2.8, 0, Math.PI * 2);
+          ctx.fill();
+        }
 
         ctx.beginPath();
         if (s.tint === 'crimson') {
-          ctx.fillStyle = `rgba(255, 38, 82, ${alpha})`;
+          ctx.fillStyle = `rgba(255, 48, 92, ${alpha})`;
         } else if (s.tint === 'rose') {
-          ctx.fillStyle = `rgba(255, 165, 190, ${alpha})`;
+          ctx.fillStyle = `rgba(255, 185, 205, ${alpha})`;
         } else {
           ctx.fillStyle = `rgba(255, 255, 255, ${alpha})`;
         }
-        ctx.arc(projX, projY, r, 0, Math.PI * 2);
+        ctx.arc(drawX, drawY, s.radius, 0, Math.PI * 2);
         ctx.fill();
       }
 
@@ -116,7 +137,7 @@ export const StarfieldBackground: React.FC = () => {
       }
     };
 
-    draw();
+    rafId = window.requestAnimationFrame(draw);
 
     return () => {
       window.removeEventListener('resize', resize);
@@ -132,23 +153,23 @@ export const StarfieldBackground: React.FC = () => {
         className="pointer-events-none fixed inset-0 z-0"
         aria-hidden="true"
       />
-      {/* Slow scroll-parallax atmospheric blurred crimson & indigo cosmic glow */}
+      {/* Мягкий параллакс-слой космической туманности */}
       <div
         ref={nebulaLayerRef}
         className="pointer-events-none fixed -inset-y-48 inset-x-0 z-0 will-change-transform"
         aria-hidden="true"
       >
         <div
-          className="absolute left-[10%] top-[10%] h-[480px] w-[480px] rounded-full blur-[125px]"
-          style={{ background: 'rgba(225, 0, 48, 0.22)' }}
+          className="absolute left-[10%] top-[10%] h-[460px] w-[460px] rounded-full blur-[130px]"
+          style={{ background: 'rgba(225, 0, 48, 0.2)' }}
         />
         <div
-          className="absolute right-[8%] top-[42%] h-[420px] w-[420px] rounded-full blur-[130px]"
-          style={{ background: 'rgba(255, 18, 62, 0.14)' }}
+          className="absolute right-[8%] top-[42%] h-[420px] w-[420px] rounded-full blur-[135px]"
+          style={{ background: 'rgba(255, 18, 62, 0.13)' }}
         />
         <div
-          className="absolute bottom-[6%] left-[32%] h-[360px] w-[520px] rounded-full blur-[140px]"
-          style={{ background: 'rgba(130, 8, 42, 0.18)' }}
+          className="absolute bottom-[6%] left-[32%] h-[360px] w-[520px] rounded-full blur-[145px]"
+          style={{ background: 'rgba(130, 8, 42, 0.17)' }}
         />
       </div>
     </>

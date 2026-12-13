@@ -50,41 +50,103 @@ function latLonToVec3(lat: number, lon: number, radius: number): THREE.Vector3 {
   return new THREE.Vector3(x, y, z);
 }
 
-/* Оценка попадания точки (lat, lon) на материки для красивого контура Земли */
+/* Детализированные контуры материков и береговой линии */
 function isEarthLand(lat: number, lon: number): boolean {
-  // Европа и Скандинавия
-  if (lat >= 36 && lat <= 71 && lon >= -10 && lon <= 42) {
-    if (lat < 43 && lon < -1 && lon > -9) return true; // Испания/Португалия
-    if (lat >= 50 && lat <= 59 && lon >= -8 && lon <= 2) return true; // Великобритания
-    if (lat >= 55 && lat <= 71 && lon >= 5 && lon <= 32) return true; // Скандинавия
-    if (lat >= 43 && lat <= 56 && lon >= -4 && lon <= 42) return true; // Центральная и Вост. Европа
-    if (lat >= 38 && lat <= 45 && lon >= 7 && lon <= 28) return true; // Италия/Балканы
+  // Пиренейский полуостров
+  if (lat >= 36 && lat <= 43.8 && lon >= -9.5 && lon <= 3.2) return true;
+  // Франция и Бенилюкс
+  if (lat >= 43 && lat <= 51.4 && lon >= -4.5 && lon <= 8.2) return true;
+  // Британские острова и Ирландия
+  if (lat >= 50.1 && lat <= 58.6 && lon >= -6.2 && lon <= 1.8) return true;
+  if (lat >= 51.5 && lat <= 55.3 && lon >= -10.5 && lon <= -5.5) return true;
+  // Италия и Апеннины
+  if (lat >= 37.8 && lat <= 46.5 && lon >= 7.5 && lon <= 18.4) {
+    if (lat >= 43.8 || (lon >= 9.2 && lon <= 16.5 && Math.abs(lon - (12.5 + (42 - lat) * 0.55)) < 2.2)) {
+      return true;
+    }
   }
-  // Евразия / Азия
-  if (lat >= 24 && lat <= 74 && lon > 42 && lon <= 142) {
-    if (lat <= 68 || lon <= 128) return true;
+  // Центральная и Восточная Европа + Балканы
+  if (lat >= 37.5 && lat <= 55.5 && lon >= 8.0 && lon <= 45.0) {
+    if (lat >= 40.5 || lon >= 19.5) return true;
   }
-  if (lat >= 8 && lat <= 32 && lon >= 68 && lon <= 122) return true; // Индия / ЮВА
-  if (lat >= 31 && lat <= 45 && lon >= 130 && lon <= 145) return true; // Япония
+  // Скандинавия (Норвегия, Швеция, Финляндия)
+  if (lat >= 55.4 && lat <= 71.1 && lon >= 4.8 && lon <= 31.5) {
+    if (lat <= 63 || lon >= 12.0) return true;
+  }
+  // Исландия
+  if (lat >= 63.4 && lat <= 66.5 && lon >= -24.0 && lon <= -13.5) return true;
+  // Европейская часть РФ и Сибирь / Азия
+  if (lat >= 42 && lat <= 73.5 && lon >= 28 && lon <= 142) {
+    if (lat <= 68.5 || (lon >= 68 && lon <= 112)) return true;
+  }
+  // Чукотка / Дальний Восток
+  if (lat >= 51 && lat <= 69 && lon > 142 && lon <= 176) return true;
+  // Турция и Кавказ
+  if (lat >= 36.2 && lat <= 43.5 && lon >= 26 && lon <= 49) return true;
+  // Аравийский полуостров
+  if (lat >= 12.6 && lat <= 32.5 && lon >= 34.5 && lon <= 59.5) return true;
+  // Иран / Средняя Азия
+  if (lat >= 25.5 && lat <= 42 && lon >= 48 && lon <= 76) return true;
+  // Индия и Шри-Ланка
+  if (lat >= 8.0 && lat <= 33 && lon >= 68 && lon <= 89) {
+    const halfSpan = Math.max(1.5, ((lat - 7) / 25) * 10);
+    if (Math.abs(lon - 78.5) <= halfSpan) return true;
+  }
+  // Китай и Юго-Восточная Азия
+  if (lat >= 19 && lat <= 43 && lon >= 89 && lon <= 123) return true;
+  if (lat >= 1.5 && lat < 21 && lon >= 97 && lon <= 109) return true;
+  // Корея и Япония
+  if (lat >= 34.5 && lat <= 41.5 && lon >= 125.5 && lon <= 129.5) return true;
+  if (lat >= 31 && lat <= 45.2 && lon >= 130 && lon <= 145.5) return true;
+  // Малайзия / Индонезия
+  if (lat >= -8.5 && lat <= 6.2 && lon >= 95.5 && lon <= 120) return true;
+
   // Африка
-  if (lat >= 12 && lat <= 36 && lon >= -17 && lon <= 50) return true;
-  if (lat >= -34 && lat < 12 && lon >= 9 && lon <= 42) {
-    if (lat >= -18 || (lon >= 14 && lon <= 34)) return true;
+  if (lat >= 14 && lat <= 36.8 && lon >= -17.2 && lon <= 51.0) {
+    if (lat <= 34.5 || lon <= 12.5 || lon >= 30) return true;
   }
+  if (lat >= 4 && lat < 14 && lon >= -16 && lon <= 49) return true;
+  if (lat >= -34.8 && lat < 4 && lon >= 9.0 && lon <= 41.0) {
+    const eastEdge = 39 - Math.max(0, -15 - lat) * 0.45;
+    const westEdge = lat > -15 ? 11.5 : 14.5 + (-15 - lat) * 0.25;
+    if (lon >= westEdge && lon <= eastEdge) return true;
+  }
+  // Мадагаскар
+  if (lat >= -25.5 && lat <= -12 && lon >= 43.2 && lon <= 50.4) return true;
+
   // Северная Америка
-  if (lat >= 25 && lat <= 70 && lon >= -165 && lon <= -55) {
-    if (lat <= 60 || lon >= -140) return true;
+  if (lat >= 49 && lat <= 70 && lon >= -166 && lon <= -55) {
+    if (lat <= 62 || lon >= -138) return true;
   }
-  if (lat >= 10 && lat < 25 && lon >= -108 && lon <= -78) return true;
-  // Южная Америка
-  if (lat >= -52 && lat <= 11 && lon >= -80 && lon <= -35) {
-    if (lat >= -22 || lon >= -74) return true;
+  if (lat >= 28 && lat < 49 && lon >= -125 && lon <= -67) return true;
+  if (lat >= 14 && lat < 28 && lon >= -112 && lon <= -86) {
+    if (lon <= -96 || lat >= 18) return true;
   }
-  // Австралия
-  if (lat >= -39 && lat <= -11 && lon >= 113 && lon <= 153) return true;
   // Гренландия
-  if (lat >= 60 && lat <= 82 && lon >= -52 && lon <= -18) return true;
+  if (lat >= 60 && lat <= 82.5 && lon >= -53 && lon <= -18) return true;
+
+  // Южная Америка
+  if (lat >= -54 && lat <= 11.5 && lon >= -81 && lon <= -35) {
+    if (lat >= -5 && lon >= -79) return true;
+    if (lat < -5 && lat >= -26 && lon >= -71 && lon <= -35 - (lat + 5) * -0.45) return true;
+    if (lat < -26 && lon >= -73 && lon <= -52 - (-26 - lat) * 0.55) return true;
+  }
+
+  // Австралия и Новая Зеландия
+  if (lat >= -38.5 && lat <= -11.5 && lon >= 113.5 && lon <= 153.5) return true;
+  if (lat >= -46.8 && lat <= -34.5 && lon >= 166.5 && lon <= 178.5) return true;
+
   return false;
+}
+
+function isCoastlineNeighbor(lat: number, lon: number): boolean {
+  const step = 2.1;
+  return (
+    !isEarthLand(lat + step, lon) ||
+    !isEarthLand(lat - step, lon) ||
+    !isEarthLand(lat, lon + step) ||
+    !isEarthLand(lat, lon - step)
+  );
 }
 
 function createCrispDotTexture(): THREE.CanvasTexture {
@@ -93,10 +155,10 @@ function createCrispDotTexture(): THREE.CanvasTexture {
   canvas.height = 64;
   const ctx = canvas.getContext('2d');
   if (ctx) {
-    const grad = ctx.createRadialGradient(32, 32, 4, 32, 32, 30);
+    const grad = ctx.createRadialGradient(32, 32, 3, 32, 32, 29);
     grad.addColorStop(0, 'rgba(255, 255, 255, 1)');
-    grad.addColorStop(0.42, 'rgba(255, 230, 238, 0.92)');
-    grad.addColorStop(0.75, 'rgba(255, 110, 145, 0.35)');
+    grad.addColorStop(0.38, 'rgba(255, 232, 240, 0.94)');
+    grad.addColorStop(0.72, 'rgba(255, 92, 132, 0.32)');
     grad.addColorStop(1, 'rgba(255, 18, 62, 0)');
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, 64, 64);
@@ -154,7 +216,7 @@ export const Globe3DViewer: React.FC<Globe3DViewerProps> = ({
 
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.setPixelRatio(
-      isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 2)
+      isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 2.5)
     );
 
     const width = container.clientWidth || 360;
@@ -175,17 +237,23 @@ export const Globe3DViewer: React.FC<Globe3DViewerProps> = ({
 
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(34, width / height, 0.1, 40);
-    camera.position.set(0, 0.25, 5.15);
+    const computeSafeGlobeZ = (w: number, h: number) => {
+      const aspect = Math.max(0.6, w / Math.max(1, h));
+      const halfV = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
+      const halfH = halfV * aspect;
+      const requiredHalfSpan = 1.98; // covers sphere + orbitRing2 (1.82) + halo margin
+      return Math.max(6.48, requiredHalfSpan / halfV, requiredHalfSpan / halfH);
+    };
+    camera.position.set(0, 0.16, computeSafeGlobeZ(width, height));
 
-    // Освещение сферы, чтобы планета имела чёткий объём и не была плоским чёрным кругом
-    const ambientLight = new THREE.AmbientLight(0x3a1020, 1.4);
+    const ambientLight = new THREE.AmbientLight(0x3a1020, 1.45);
     scene.add(ambientLight);
 
-    const keyLight = new THREE.DirectionalLight(0xffb8ca, 1.5);
-    keyLight.position.set(3.5, 4.0, 5.0);
+    const keyLight = new THREE.DirectionalLight(0xffccd9, 1.65);
+    keyLight.position.set(3.5, 4.2, 5.0);
     scene.add(keyLight);
 
-    const rimLight = new THREE.DirectionalLight(0xff123e, 2.2);
+    const rimLight = new THREE.DirectionalLight(0xff123e, 2.35);
     rimLight.position.set(-4.5, -2.0, -2.5);
     scene.add(rimLight);
 
@@ -195,36 +263,48 @@ export const Globe3DViewer: React.FC<Globe3DViewerProps> = ({
     controls.enableDamping = !isSoftwareGl;
     controls.dampingFactor = 0.06;
     controls.rotateSpeed = 0.65;
-    controls.minPolarAngle = Math.PI * 0.2;
-    controls.maxPolarAngle = Math.PI * 0.8;
+    controls.minPolarAngle = Math.PI * 0.18;
+    controls.maxPolarAngle = Math.PI * 0.82;
     renderer.domElement.style.touchAction = 'pan-y';
 
     const globeGroup = new THREE.Group();
     scene.add(globeGroup);
 
-    const radius = 1.48;
+    const radius = 1.5;
 
-    // 1. Объёмная тёмно-рубиновая сфера-основа (не плоский чёрный круг!)
-    const coreGeom = new THREE.SphereGeometry(radius * 0.975, 48, 48);
+    // 1. Объёмная сфера-основа
+    const coreGeom = new THREE.SphereGeometry(radius * 0.976, 64, 64);
     const coreMat = new THREE.MeshStandardMaterial({
-      color: 0x1a0811,
-      roughness: 0.72,
-      metalness: 0.18,
+      color: 0x16070f,
+      roughness: 0.68,
+      metalness: 0.22,
     });
     globeGroup.add(new THREE.Mesh(coreGeom, coreMat));
 
-    // 2. Тонкая сетка меридианов и параллелей для 3D-читаемости сферы
-    const wireGeom = new THREE.SphereGeometry(radius * 0.988, 22, 14);
+    // 2. Тонкая высокоточная сетка координат
+    const wireGeom = new THREE.SphereGeometry(radius * 0.986, 36, 18);
     const wireMat = new THREE.MeshBasicMaterial({
       color: 0xff4d72,
       wireframe: true,
       transparent: true,
-      opacity: 0.14,
+      opacity: 0.11,
     });
     globeGroup.add(new THREE.Mesh(wireGeom, wireMat));
 
-    // 3. Корректный FrontSide Fresnel-ореол по краю планеты
-    const atmosphereGeom = new THREE.SphereGeometry(radius * 1.02, 48, 48);
+    // Экватор и параллель Европы
+    const equatorRing = new THREE.Mesh(
+      new THREE.TorusGeometry(radius * 0.992, 0.0035, 8, 96),
+      new THREE.MeshBasicMaterial({
+        color: 0xff6b8b,
+        transparent: true,
+        opacity: 0.26,
+      })
+    );
+    equatorRing.rotation.x = Math.PI / 2;
+    globeGroup.add(equatorRing);
+
+    // 3. Световой Fresnel-ореол атмосферы
+    const atmosphereGeom = new THREE.SphereGeometry(radius * 1.022, 56, 56);
     const atmosphereMat = new THREE.ShaderMaterial({
       transparent: true,
       depthWrite: false,
@@ -249,22 +329,23 @@ export const Globe3DViewer: React.FC<Globe3DViewerProps> = ({
         varying vec3 vViewPos;
         void main() {
           float ndotv = max(0.0, dot(normalize(vNormal), normalize(vViewPos)));
-          float rim = pow(1.0 - ndotv, 2.4);
-          gl_FragColor = vec4(uColor, clamp(rim * 0.85, 0.0, 0.75));
+          float rim = pow(1.0 - ndotv, 2.35);
+          gl_FragColor = vec4(uColor, clamp(rim * 0.9, 0.0, 0.78));
         }
       `,
     });
     globeGroup.add(new THREE.Mesh(atmosphereGeom, atmosphereMat));
 
-    // 4. Яркие светящиеся точки с контурами материков
-    const totalCandidates = isSoftwareGl ? 1900 : 2800;
+    // 4. Плотная детализированная матрица Земли (~5600 точек с чёткой береговой линией)
+    const totalCandidates = isSoftwareGl ? 3200 : 5800;
     const goldenAngle = Math.PI * (3 - Math.sqrt(5));
     const positionsList: number[] = [];
     const colorsList: number[] = [];
 
-    const cLandBright = new THREE.Color(0xffffff);
-    const cLandRose = new THREE.Color(0xff8da5);
-    const cOceanFaint = new THREE.Color(0x6e1830);
+    const cCoastWhite = new THREE.Color(0xffffff);
+    const cLandBright = new THREE.Color(0xffb4c6);
+    const cLandDeep = new THREE.Color(0xff4d72);
+    const cOceanFaint = new THREE.Color(0x521226);
 
     for (let i = 0; i < totalCandidates; i++) {
       const y = 1 - (i / (totalCandidates - 1)) * 2;
@@ -278,14 +359,14 @@ export const Globe3DViewer: React.FC<Globe3DViewerProps> = ({
       const normLon = ((lon + 540) % 360) - 180;
 
       const land = isEarthLand(lat, normLon);
-      // Показываем плотные яркие точки на суше и редкие фоновые точки на океане
-      if (!land && i % 3 !== 0) continue;
+      if (!land && i % 4 !== 0) continue;
 
-      const v = latLonToVec3(lat, normLon, radius * 1.005);
+      const v = latLonToVec3(lat, normLon, radius * 1.004);
       positionsList.push(v.x, v.y, v.z);
 
       if (land) {
-        const col = i % 3 === 0 ? cLandBright : cLandRose;
+        const coast = isCoastlineNeighbor(lat, normLon);
+        const col = coast ? cCoastWhite : i % 2 === 0 ? cLandBright : cLandDeep;
         colorsList.push(col.r, col.g, col.b);
       } else {
         colorsList.push(cOceanFaint.r, cOceanFaint.g, cOceanFaint.b);
@@ -304,43 +385,95 @@ export const Globe3DViewer: React.FC<Globe3DViewerProps> = ({
     );
 
     const dotsMat = new THREE.PointsMaterial({
-      size: 0.072,
+      size: 0.048,
       map: dotTexture,
       vertexColors: true,
       transparent: true,
-      opacity: 0.96,
+      opacity: 0.98,
       depthWrite: false,
       blending: THREE.AdditiveBlending,
     });
     globeGroup.add(new THREE.Points(dotsGeom, dotsMat));
 
-    // 5. Тонкие орбитальные кольца
-    const ring1 = new THREE.Mesh(
-      new THREE.RingGeometry(radius * 1.15, radius * 1.162, 96),
+    // 5. Две орбитальные дуги вокруг планеты для глубины
+    const orbitRing1 = new THREE.Mesh(
+      new THREE.RingGeometry(radius * 1.14, radius * 1.148, 128),
       new THREE.MeshBasicMaterial({
         color: 0xff4d72,
         transparent: true,
-        opacity: 0.22,
+        opacity: 0.24,
         side: THREE.DoubleSide,
         depthWrite: false,
       })
     );
-    ring1.rotation.set(Math.PI * 0.4, 0.28, 0);
-    globeGroup.add(ring1);
+    orbitRing1.rotation.set(Math.PI * 0.41, 0.26, 0);
+    globeGroup.add(orbitRing1);
 
-    // 6. Точка отправления (Вы) и узлы серверов Европы
-    const originVec = latLonToVec3(ORIGIN_COORD.lat, ORIGIN_COORD.lon, radius * 1.02);
+    const orbitRing2 = new THREE.Mesh(
+      new THREE.RingGeometry(radius * 1.21, radius * 1.215, 128),
+      new THREE.MeshBasicMaterial({
+        color: 0xffffff,
+        transparent: true,
+        opacity: 0.12,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      })
+    );
+    orbitRing2.rotation.set(-Math.PI * 0.32, -0.35, 0.2);
+    globeGroup.add(orbitRing2);
+
+    // 6. Фоновая сеть межсерверных соединений внутри Европы
+    const meshPairs: [string, string][] = [
+      ['fi', 'se'],
+      ['se', 'nl'],
+      ['nl', 'de'],
+      ['de', 'pl'],
+      ['nl', 'fr'],
+      ['pl', 'fi'],
+    ];
+    meshPairs.forEach(([aId, bId]) => {
+      const a = GLOBE_ROUTE_COORDS[aId];
+      const b = GLOBE_ROUTE_COORDS[bId];
+      if (!a || !b) return;
+      const pA = latLonToVec3(a.lat, a.lon, radius * 1.015);
+      const pB = latLonToVec3(b.lat, b.lon, radius * 1.015);
+      const mid = pA.clone().add(pB).multiplyScalar(0.5).normalize().multiplyScalar(radius * 1.06);
+      const c = new THREE.QuadraticBezierCurve3(pA, mid, pB);
+      const g = new THREE.TubeGeometry(c, 20, 0.005, 6, false);
+      const m = new THREE.MeshBasicMaterial({
+        color: 0xff8da5,
+        transparent: true,
+        opacity: 0.28,
+      });
+      globeGroup.add(new THREE.Mesh(g, m));
+    });
+
+    // 7. Точка отправления (Вы) с маяком и все европейские узлы с кольцами
+    const originVec = latLonToVec3(ORIGIN_COORD.lat, ORIGIN_COORD.lon, radius * 1.022);
     const originPin = new THREE.Mesh(
-      new THREE.SphereGeometry(0.044, 16, 16),
+      new THREE.SphereGeometry(0.042, 18, 18),
       new THREE.MeshBasicMaterial({ color: 0xffffff })
     );
     originPin.position.copy(originVec);
     globeGroup.add(originPin);
 
+    const originHalo = new THREE.Mesh(
+      new THREE.RingGeometry(0.056, 0.075, 32),
+      new THREE.MeshBasicMaterial({
+        color: 0xffffff,
+        side: THREE.DoubleSide,
+        transparent: true,
+        opacity: 0.65,
+      })
+    );
+    originHalo.position.copy(originVec).multiplyScalar(1.006);
+    originHalo.lookAt(originVec.clone().multiplyScalar(2));
+    globeGroup.add(originHalo);
+
     const cityMarkers: Record<string, THREE.Mesh> = {};
     const clickableMeshes: THREE.Mesh[] = [];
     const activeHalo = new THREE.Mesh(
-      new THREE.RingGeometry(0.068, 0.1, 32),
+      new THREE.RingGeometry(0.07, 0.104, 36),
       new THREE.MeshBasicMaterial({
         color: 0xff2e58,
         side: THREE.DoubleSide,
@@ -351,9 +484,9 @@ export const Globe3DViewer: React.FC<Globe3DViewerProps> = ({
     globeGroup.add(activeHalo);
 
     Object.values(GLOBE_ROUTE_COORDS).forEach((city) => {
-      const pos = latLonToVec3(city.lat, city.lon, radius * 1.02);
+      const pos = latLonToVec3(city.lat, city.lon, radius * 1.022);
       const pin = new THREE.Mesh(
-        new THREE.SphereGeometry(0.048, 16, 16),
+        new THREE.SphereGeometry(0.044, 18, 18),
         new THREE.MeshBasicMaterial({
           color: city.id === selectedIdRef.current ? 0xff123e : 0xffb3c4,
         })
@@ -361,18 +494,40 @@ export const Globe3DViewer: React.FC<Globe3DViewerProps> = ({
       pin.position.copy(pos);
       pin.userData = { cityId: city.id };
       globeGroup.add(pin);
+
+      // Небольшой поверхностный маяк-кольцо под каждым узлом
+      const cityRing = new THREE.Mesh(
+        new THREE.RingGeometry(0.052, 0.066, 24),
+        new THREE.MeshBasicMaterial({
+          color: 0xff7a98,
+          side: THREE.DoubleSide,
+          transparent: true,
+          opacity: 0.42,
+        })
+      );
+      cityRing.position.copy(pos).multiplyScalar(1.005);
+      cityRing.lookAt(pos.clone().multiplyScalar(2));
+      globeGroup.add(cityRing);
+
       cityMarkers[city.id] = pin;
       clickableMeshes.push(pin);
     });
 
-    // 7. Яркая дуга маршрута и бегущий сигнал
+    // 8. Яркая двойная дуга активного маршрута и два бегущих пакета
     let routeCurve: THREE.QuadraticBezierCurve3 | null = null;
     let routeTube: THREE.Mesh | null = null;
-    const pulseBead = new THREE.Mesh(
-      new THREE.SphereGeometry(0.042, 16, 16),
+    let routeGlowTube: THREE.Mesh | null = null;
+
+    const pulseBead1 = new THREE.Mesh(
+      new THREE.SphereGeometry(0.036, 16, 16),
       new THREE.MeshBasicMaterial({ color: 0xffffff })
     );
-    globeGroup.add(pulseBead);
+    const pulseBead2 = new THREE.Mesh(
+      new THREE.SphereGeometry(0.026, 14, 14),
+      new THREE.MeshBasicMaterial({ color: 0xff9bb1 })
+    );
+    globeGroup.add(pulseBead1);
+    globeGroup.add(pulseBead2);
 
     let targetRotY = 0;
     let targetRotX = 0.55;
@@ -384,7 +539,7 @@ export const Globe3DViewer: React.FC<Globe3DViewerProps> = ({
         const mat = mesh.material as THREE.MeshBasicMaterial;
         if (id === target.id) {
           mat.color.setHex(0xff123e);
-          mesh.scale.setScalar(1.38);
+          mesh.scale.setScalar(1.36);
           activeHalo.position.copy(mesh.position).multiplyScalar(1.008);
           activeHalo.lookAt(mesh.position.clone().multiplyScalar(2));
         } else {
@@ -398,24 +553,40 @@ export const Globe3DViewer: React.FC<Globe3DViewerProps> = ({
         (routeTube.material as THREE.Material).dispose();
         globeGroup.remove(routeTube);
       }
+      if (routeGlowTube) {
+        routeGlowTube.geometry.dispose();
+        (routeGlowTube.material as THREE.Material).dispose();
+        globeGroup.remove(routeGlowTube);
+      }
 
       const start = originVec.clone();
-      const end = latLonToVec3(target.lat, target.lon, radius * 1.02);
+      const end = latLonToVec3(target.lat, target.lon, radius * 1.022);
       const mid = start.clone().add(end).multiplyScalar(0.5);
       const dist = start.distanceTo(end);
-      mid.normalize().multiplyScalar(radius + 0.18 + dist * 0.34);
+      mid.normalize().multiplyScalar(radius + 0.16 + dist * 0.34);
 
       routeCurve = new THREE.QuadraticBezierCurve3(start, mid, end);
-      const tubeGeom = new THREE.TubeGeometry(routeCurve, 40, 0.018, 8, false);
+
+      const tubeGeom = new THREE.TubeGeometry(routeCurve, 48, 0.015, 8, false);
       const tubeMat = new THREE.MeshBasicMaterial({
-        color: 0xff3b69,
+        color: 0xff2f60,
         transparent: true,
-        opacity: 0.96,
+        opacity: 0.98,
       });
       routeTube = new THREE.Mesh(tubeGeom, tubeMat);
       globeGroup.add(routeTube);
 
-      // Корректный разворот Европы и выбранного маршрута строго к зрителю (+Z)
+      const glowGeom = new THREE.TubeGeometry(routeCurve, 48, 0.032, 8, false);
+      const glowMat = new THREE.MeshBasicMaterial({
+        color: 0xff123e,
+        transparent: true,
+        opacity: 0.24,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
+      routeGlowTube = new THREE.Mesh(glowGeom, glowMat);
+      globeGroup.add(routeGlowTube);
+
       const midLat = (ORIGIN_COORD.lat + target.lat) * 0.5;
       const midLon = (ORIGIN_COORD.lon + target.lon) * 0.5;
       const thetaMid = (midLon + 180) * (Math.PI / 180);
@@ -425,8 +596,6 @@ export const Globe3DViewer: React.FC<Globe3DViewerProps> = ({
 
     focusOnCity(selectedIdRef.current);
     rebuildRouteRef.current = focusOnCity;
-
-    // Сразу выставляем камеру лицом на Европу без стартового прыжка
     globeGroup.rotation.set(targetRotX, targetRotY, 0);
 
     const raycaster = new THREE.Raycaster();
@@ -471,7 +640,11 @@ export const Globe3DViewer: React.FC<Globe3DViewerProps> = ({
       if (!container || disposed) return;
       const w = container.clientWidth || 360;
       const h = container.clientHeight || 360;
+      renderer.setPixelRatio(
+        isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 2.5)
+      );
       camera.aspect = w / h;
+      camera.position.set(0, 0.16, computeSafeGlobeZ(w, h));
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
     };
@@ -531,14 +704,23 @@ export const Globe3DViewer: React.FC<Globe3DViewerProps> = ({
           );
         }
 
+        if (!prefersReducedMotion) {
+          orbitRing1.rotation.z = elapsed * 0.08;
+          orbitRing2.rotation.z = -elapsed * 0.06;
+        }
+
         if (routeCurve && !prefersReducedMotion) {
-          const t = (elapsed * 0.48) % 1;
-          pulseBead.position.copy(routeCurve.getPoint(t));
-          pulseBead.visible = true;
-          const haloPulse = 1 + Math.sin(elapsed * 3.2) * 0.16;
+          const t1 = (elapsed * 0.44) % 1;
+          const t2 = (elapsed * 0.44 + 0.5) % 1;
+          pulseBead1.position.copy(routeCurve.getPoint(t1));
+          pulseBead2.position.copy(routeCurve.getPoint(t2));
+          pulseBead1.visible = true;
+          pulseBead2.visible = true;
+          const haloPulse = 1 + Math.sin(elapsed * 3.0) * 0.16;
           activeHalo.scale.setScalar(haloPulse);
         } else if (routeCurve) {
-          pulseBead.visible = false;
+          pulseBead1.visible = false;
+          pulseBead2.visible = false;
         }
 
         controls.update();
@@ -582,9 +764,9 @@ export const Globe3DViewer: React.FC<Globe3DViewerProps> = ({
 
   return (
     <div
-      className={`relative flex h-[245px] w-full items-center justify-center sm:h-[360px] lg:h-[420px] ${className}`}
+      className={`relative flex h-[310px] w-full items-center justify-center overflow-visible sm:h-[390px] lg:h-[440px] ${className}`}
     >
-      {/* Яркая атмосферная подсветка позади планеты */}
+      {/* Атмосферная подсветка позади планеты */}
       <div
         className="pointer-events-none absolute h-64 w-64 rounded-full blur-3xl sm:h-80 sm:w-80"
         style={{
@@ -595,7 +777,7 @@ export const Globe3DViewer: React.FC<Globe3DViewerProps> = ({
       />
 
       {webglFailed ? (
-        <div className="liquid-glass flex h-56 w-56 flex-col items-center justify-center rounded-full border border-[#FF123E]/45 p-6 text-center">
+        <div className="liquid-glass flex h-60 w-60 flex-col items-center justify-center rounded-full border border-[#FF123E]/45 p-6 text-center">
           <div className="font-display text-lg font-bold text-white">Сеть ALPAN</div>
           <p className="mt-1 text-xs text-white/70">
             {GLOBE_ROUTE_COORDS[selectedCityId]?.label ?? 'Европа'} · VLESS REALITY
@@ -604,7 +786,7 @@ export const Globe3DViewer: React.FC<Globe3DViewerProps> = ({
       ) : (
         <div
           ref={containerRef}
-          className="relative z-10 h-full w-full cursor-grab active:cursor-grabbing"
+          className="relative z-10 -mx-3 -my-3 h-[calc(100%+1.5rem)] w-[calc(100%+1.5rem)] cursor-grab overflow-visible active:cursor-grabbing"
           aria-label="Интерактивный 3D-глобус маршрутов ALPAN VPN"
         />
       )}
